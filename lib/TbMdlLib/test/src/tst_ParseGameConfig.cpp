@@ -268,7 +268,8 @@ TEST_CASE("GameConfigParser")
             {{"Quake.fgd"}, {"Quoth2.fgd"}, {"Rubicon2.def"}, {"Teamfortress.fgd"}},
             RgbaF{0.6f, 0.6f, 0.6f, 1.0f},
             {},
-            false},
+            false,
+            {}},
           mdl::FaceAttribsConfig{},
           {
             mdl::SmartTag{
@@ -523,7 +524,8 @@ TEST_CASE("GameConfigParser")
             {},
             {},
           },
-          mdl::EntityConfig{{{"Quake2.fgd"}}, RgbaF{0.6f, 0.6f, 0.6f, 1.0f}, {}, false},
+          mdl::EntityConfig{
+            {{"Quake2.fgd"}}, RgbaF{0.6f, 0.6f, 0.6f, 1.0f}, {}, false, {}},
           mdl::FaceAttribsConfig{
             {{{"light",
                "Emit light from the surface, brightness is specified in the 'value' "
@@ -871,7 +873,8 @@ TEST_CASE("GameConfigParser")
               el::ExpressionNode{el::VariableExpression{"modelscale"}},
               el::ExpressionNode{el::VariableExpression{"modelscale_vec"}},
             }}},
-            false},
+            false,
+            {}},
           mdl::FaceAttribsConfig{
             {{{"light",
                "Emit light from the surface, brightness is specified in the 'value' "
@@ -1064,7 +1067,8 @@ TEST_CASE("GameConfigParser")
             {{"Quake.fgd"}, {"Quoth2.fgd"}, {"Rubicon2.def"}, {"Teamfortress.fgd"}},
             RgbaF{0.6f, 0.6f, 0.6f, 1.0f},
             {},
-            true}, // setDefaultProperties
+            true, // setDefaultProperties
+            {}},
           mdl::FaceAttribsConfig{},
           {},
           std::nullopt, // soft map bounds
@@ -1075,6 +1079,62 @@ TEST_CASE("GameConfigParser")
 
   SECTION("entities")
   {
+    SECTION("parseGameDefinitions")
+    {
+      const auto config = R"(
+{
+    "version": 9,
+    "name": "Anachronox",
+    "fileformats": [
+        { "format": "Quake2" }
+    ],
+    "filesystem": {
+        "searchpath": "anoxdata",
+        "packageformat": { "extensions": [ ".dat", ".zip" ], "format": "anox" }
+    },
+    "materials": {
+        "root": "textures",
+        "extensions": [ ".tga" ]
+    },
+    "entities": {
+        "definitions": [ "Anachronox.fgd" ],
+        "gameDefinitions": [ "models/entity.dat" ],
+        "defaultcolor": "0.6 0.6 0.6 1.0"
+    }
+}
+)";
+
+      CHECK(
+        parseGameConfig(config)
+        == mdl::GameConfig{
+          "Anachronox",
+          {},
+          {},
+          false,
+          {mdl::MapFormatConfig{"Quake2", {}}},
+          mdl::FileSystemConfig{
+            {"anoxdata"}, mdl::PackageFormatConfig{{".dat", ".zip"}, "anox"}},
+          mdl::MaterialConfig{
+            {"textures"},
+            {".tga"},
+            {},
+            std::nullopt,
+            {},
+            {},
+          },
+          mdl::EntityConfig{
+            {{"Anachronox.fgd"}},
+            RgbaF{0.6f, 0.6f, 0.6f, 1.0f},
+            {},
+            false,
+            {{"models/entity.dat"}}},
+          mdl::FaceAttribsConfig{},
+          {},
+          std::nullopt, // soft map bounds
+          {}            // compilation tools
+        });
+    }
+
     SECTION("parseSwitchDefaultScaleExpression")
     {
       const auto config = R"(

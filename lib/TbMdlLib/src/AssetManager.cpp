@@ -72,6 +72,30 @@ auto findEntityDefinitionFile(
   return fs::Disk::resolvePath(searchPaths, spec.path);
 }
 
+void addGameEntityDefinitions(
+  std::vector<EntityDefinition>& entityDefinitions,
+  const fs::FileSystem& gameFileSystem,
+  const EntityConfig& entityConfig,
+  ParserStatus& status,
+  Logger& logger)
+{
+  for (const auto& path : entityConfig.gameDefFilePaths)
+  {
+    loadEntityDefinitions(gameFileSystem, path, entityConfig.defaultColor, status)
+      | kdl::transform([&](auto gameEntityDefinitions) {
+          logger.info() << fmt::format(
+            "Loaded entity definition file {} from the game file system", path);
+          addEntityDefinitions(entityDefinitions, std::move(gameEntityDefinitions));
+        })
+      | kdl::transform_error([&](auto e) {
+          logger.warn() << fmt::format(
+            "Could not load entity definition file {} from the game file system: {}",
+            path,
+            e.msg);
+        });
+  }
+}
+
 } // namespace
 
 AssetManager::AssetManager(
@@ -169,6 +193,12 @@ void AssetManager::loadEntityDefinitions(const AssetConfig& config)
           m_logger.info() << fmt::format(
             "Loaded entity definition file {}", path.filename());
 
+          addGameEntityDefinitions(
+            entityDefinitions,
+            *m_gameFileSystem,
+            gameConfig.entityConfig,
+            status,
+            m_logger);
           addOrSetDefaultEntityLinkProperties(entityDefinitions);
           addOrConvertOriginProperties(entityDefinitions);
 
