@@ -31,6 +31,7 @@
 #include "mdl/LoadImageSpriteModel.h"
 #include "mdl/LoadMd2Model.h"
 #include "mdl/LoadMd3Model.h"
+#include "mdl/LoadMdaModel.h"
 #include "mdl/LoadMdlModel.h"
 #include "mdl/LoadMdxModel.h"
 #include "mdl/LoadSpriteModel.h"
@@ -50,6 +51,14 @@ Result<EntityModelData> loadEntityModelData(
   const LoadMaterialFunc& loadMaterial,
   Logger& logger)
 {
+  if (const auto mdaProfilePath = parseMdaProfilePath(path))
+  {
+    return fs.openFile(mdaProfilePath->path) | kdl::and_then([&](auto file) {
+             return loadMdaModel(
+               file->reader().buffer(), fs, logger, mdaProfilePath->tag);
+           });
+  }
+
   const auto modelName = path.filename().string();
   return fs.openFile(path) | kdl::and_then([&](auto file) -> Result<EntityModelData> {
            auto reader = file->reader().buffer();
@@ -65,6 +74,10 @@ Result<EntityModelData> loadEntityModelData(
            if (canLoadAnoxMd2Model(path, reader))
            {
              return loadAnoxMd2Model(path, reader, fs, logger);
+           }
+           if (canLoadMdaModel(path, reader))
+           {
+             return loadMdaModel(reader, fs, logger);
            }
            if (canLoadBspModel(path, reader))
            {
