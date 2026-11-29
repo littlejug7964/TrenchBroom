@@ -22,6 +22,7 @@
 #include "base/Result.h"
 #include "fs/FileSystem.h"
 #include "mdl/EntityModel.h"
+#include "mdl/LoadAnoxMd2Model.h"
 #include "mdl/LoadAseModel.h"
 #include "mdl/LoadAssimpModel.h"
 #include "mdl/LoadBspModel.h"
@@ -60,6 +61,10 @@ Result<EntityModelData> loadEntityModelData(
            if (canLoadMd2Model(path, reader))
            {
              return loadMd2Model(modelName, reader, palette, fs, logger);
+           }
+           if (canLoadAnoxMd2Model(path, reader))
+           {
+             return loadAnoxMd2Model(path, reader, fs, logger);
            }
            if (canLoadBspModel(path, reader))
            {
