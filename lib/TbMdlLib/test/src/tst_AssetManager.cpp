@@ -25,6 +25,7 @@
 #include "gl/TestUtils.h"
 #include "mdl/AssetManager.h"
 #include "mdl/CatchConfig.h"
+#include "mdl/EntityDefinition.h"
 #include "mdl/EntityDefinitionManager.h"
 #include "mdl/EntityModel.h"
 #include "mdl/EntityModelManager.h"
@@ -34,6 +35,9 @@
 #include "mdl/TestUtils.h"
 
 #include "kd/task_manager.h"
+
+#include "vm/bbox.h"
+#include "vm/bbox_io.h"
 
 #include <filesystem>
 
@@ -157,6 +161,52 @@ TEST_CASE("AssetManager")
       CHECK(definitions.definitions().empty());
       CHECK(logger.countMessages(LogLevel::Error) == errorCount + 1);
     }
+  }
+
+  SECTION("adds entity definitions from the game file system")
+  {
+    env.createDirectory("models");
+    env.createFile(
+      "models/entity.dat",
+      R"(item_test|models/box.md2|1|1|1|general|-8|-8|-8|8|8|8|noshadow|1|0|0|0|0|0|0:0|0|0|none|Test from DAT
+ob_eye|models/eye.md2|1|1|1|general|-16|-16|0|16|16|64|noshadow|1|0|0|0|0|0|0:0|0|0|none|Eye from DAT)");
+
+    auto gameInfoWithGameDefinitions = gameInfo;
+    gameInfoWithGameDefinitions.gameConfig.entityConfig.gameDefFilePaths = {
+      "models/entity.dat",
+      "models/does_not_exist.dat",
+    };
+
+    auto otherAssetManager = AssetManager{
+      environmentConfig,
+      gameInfoWithGameDefinitions,
+      *taskManager,
+      resourceManager,
+      logger};
+
+    otherAssetManager.reload(AssetConfig{
+      .gamePath = env.dir(),
+      .searchPaths = {},
+      .wadSearchPaths = {},
+      .wadPaths = {},
+      .entityDefinitionFile = EntityDefinitionFileSpec::makeExternal("Test.fgd"),
+      .entityDefinitionSearchPaths = {env.dir()},
+    });
+
+    const auto& otherDefinitions = otherAssetManager.entityDefinitionManager();
+
+    // the definition from the selected file takes precedence
+    const auto* testDefinition = otherDefinitions.definition("item_test");
+    REQUIRE(testDefinition != nullptr);
+    CHECK(testDefinition->description == "Test");
+
+    const auto* eyeDefinition = otherDefinitions.definition("ob_eye");
+    REQUIRE(eyeDefinition != nullptr);
+    CHECK(eyeDefinition->description == "Eye from DAT");
+    REQUIRE(eyeDefinition->pointEntityDefinition);
+    CHECK(
+      eyeDefinition->pointEntityDefinition->bounds
+      == vm::bbox3d{{-16, -16, 0}, {16, 16, 64}});
   }
 }
 
